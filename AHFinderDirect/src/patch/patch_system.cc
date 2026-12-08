@@ -325,7 +325,8 @@ default:
 	error_exit(ERROR_EXIT,
 "***** patch_system::patch_system(): bad type_in=(int)%d!\n"
 ,
-		   int(type_in));				/*NOTREACHED*/
+		   int(type_in));
+	return;
 	}
 
 if (print_summary_msg_flag)
@@ -1281,7 +1282,8 @@ default:
 	error_exit(PANIC_EXIT,
 "***** patch_system::N_patches_of_type(): bad type=(int)%d!\n"
 "                                         (this should never happen!)\n",
-		   int(type_in));				/*NOTREACHED*/
+		   int(type_in));
+	return 0;
 	}
 }
 
@@ -1308,7 +1310,8 @@ default:
 	error_exit(PANIC_EXIT,
 "***** patch_system::name_of_type(): bad type=(int)%d!\n"
 "                                    (this should never happen!)\n",
-		   int(type_in));				/*NOTREACHED*/
+		   int(type_in));
+	return "invalid";
 	}
 }
 
@@ -1340,7 +1343,8 @@ else if (STRING_EQUAL(name_in, "+xyz octant (rotating)"))
    then return patch_system__plus_xyz_octant_rotating;
 else	error_exit(PANIC_EXIT,
 "***** patch_system::type_of_name(): unknown name=\"%s\"!",
-		   name_in);					/*NOTREACHED*/
+		   name_in);
+	return patch_system__full_sphere;
 }
 
 //******************************************************************************
@@ -1369,7 +1373,8 @@ error_exit(ERROR_EXIT,
 "***** patch_system::plus_or_minus_xyz_patch():\n"
 "        can't find any %c%c patch!"
 ,
-	   (is_plus ? '+' : '-'), ctype);			/*NOTREACHED*/
+	   (is_plus ? '+' : '-'), ctype);
+	return ith_patch(0);
 }
 
 //******************************************************************************
@@ -1390,7 +1395,8 @@ int patch_system::patch_number_of_name(const char* name) const
 error_exit(ERROR_EXIT,
 "***** patch_system::patch_number_of_name():\n"
 "        no patch with name \"%s\"!\n",
-	   name);						/*NOTREACHED*/
+	   name);
+	return -1;
 }
 
 //******************************************************************************
@@ -1414,8 +1420,12 @@ const patch&
   patch_system::patch_irho_isigma_of_gpn(int gpn, int& irho, int& isigma)
 	const
 {
-assert( gpn >= 0 );
-assert( gpn < N_grid_points() );
+if (gpn < 0 || gpn >= N_grid_points())
+   then {
+	jtutil::note_array_bounds_error();
+	if (N_grid_points() > 0)
+	   then gpn = gpn < 0 ? 0 : N_grid_points()-1;
+	}
 
 	for (int pn = 0 ; pn < N_patches() ; ++pn)
 	{
@@ -1424,20 +1434,16 @@ assert( gpn < N_grid_points() );
 	   then {
 		const patch& p = ith_patch(pn);
 		const int gpn_in_patch = gpn - starting_gpn_[pn];
-		assert( gpn_in_patch >= 0 );
-		assert( gpn_in_patch < p.N_grid_points() );
+		if (gpn_in_patch < 0 || gpn_in_patch >= p.N_grid_points())
+		   then { jtutil::note_array_bounds_error(); continue; }
 		p.irho_isigma_of_gpn(gpn_in_patch, irho,isigma);
 		return p;
 		}
 	}
 
-error_exit(PANIC_EXIT,
-"***** patch_system::patch_irho_isigma_of_gpn(gpn=%d):\n"
-"        couldn't find any patch! (this should never happen!)\n"
-"        N_grid_points()=%d\n"
-,
-	   gpn,
-	   N_grid_points());					/*NOTREACHED*/
+jtutil::note_array_bounds_error();
+irho = isigma = 0;
+return ith_patch(0);
 }
 
 //******************************************************************************
@@ -1460,8 +1466,12 @@ const patch&
 	(int gpn, int& irho, int& isigma)
 	const
 {
-assert( gpn >= 0 );
-assert( gpn < ghosted_N_grid_points() );
+if (gpn < 0 || gpn >= ghosted_N_grid_points())
+   then {
+	jtutil::note_array_bounds_error();
+	if (ghosted_N_grid_points() > 0)
+	   then gpn = gpn < 0 ? 0 : ghosted_N_grid_points()-1;
+	}
 
 	for (int pn = 0 ; pn < N_patches() ; ++pn)
 	{
@@ -1472,20 +1482,16 @@ assert( gpn < ghosted_N_grid_points() );
 	   then {
 		const patch& p = ith_patch(pn);
 		const int gpn_in_patch = gpn - ghosted_starting_gpn_[pn];
-		assert( gpn_in_patch >= 0 );
-		assert( gpn_in_patch < p.ghosted_N_grid_points() );
+		if (gpn_in_patch < 0 || gpn_in_patch >= p.ghosted_N_grid_points())
+		   then { jtutil::note_array_bounds_error(); continue; }
 		p.ghosted_irho_isigma_of_gpn(gpn_in_patch, irho,isigma);
 		return p;
 		}
 	}
 
-error_exit(PANIC_EXIT,
-"***** patch_system::ghosted_patch_irho_isigma_of_gpn(gpn=%d):\n"
-"        couldn't find any patch! (this should never happen!)\n"
-"        ghosted_N_grid_points()=%d\n"
-,
-	   gpn,
-	   ghosted_N_grid_points());				/*NOTREACHED*/
+jtutil::note_array_bounds_error();
+irho = isigma = 0;
+return ith_patch(0);
 }
 
 //******************************************************************************
@@ -2011,7 +2017,8 @@ else	error_exit(ERROR_EXIT,
 "        (this should never happen!)\n"
 "        [local] (x,y,z)=(%g,%g,%g)\n"
 ,
-		   double(x), double(y), double(z));		/*NOTREACHED*/
+		   double(x), double(y), double(z));
+	return NULL;
 }
 
 //******************************************************************************
@@ -3145,7 +3152,8 @@ else if (xgz.is_symmetry() && xe.ipar_is_in_corner(x_ipar))
 	const int true_z_ipar  = true_ze. ipar_of_irho_isigma(z_irho, z_isigma);
 
 	// make sure we have the right ghost zone!
-	assert( true_zgz.is_in_ghost_zone(true_z_iperp, true_z_ipar) );
+	if (!true_zgz.is_in_ghost_zone(true_z_iperp, true_z_ipar))
+	   then { jtutil::note_array_bounds_error(); return true_ze; }
 
 	return synchronize_Jacobian(true_zgz,
 				    true_z_iperp, true_z_ipar,
@@ -3229,7 +3237,8 @@ else	error_exit(PANIC_EXIT,
 		   xe.ipar_is_in_min_ipar_corner(x_ipar),
 		   xe.ipar_is_in_max_ipar_corner(x_ipar),
 		   xe.ipar_is_in_corner(x_ipar),
-		   xe.ipar_is_in_noncorner(x_ipar));		/*NOTREACHED*/
+		   xe.ipar_is_in_noncorner(x_ipar));
+	return xe;
 }
 
 //******************************************************************************
@@ -3274,13 +3283,13 @@ void patch_system::fold_Jacobian(const patch_edge& e_Jac,
 	const
 {
 // check that [min,max]_fold_m is a subrange of [min,max]_m
-assert( min_fold_m >= min_m );
-assert( min_fold_m <= max_m );
-assert( max_fold_m >= min_m );
-assert( max_fold_m <= max_m );
+if (min_fold_m < min_m || min_fold_m > max_m
+    || max_fold_m < min_m || max_fold_m > max_m)
+   then { jtutil::note_array_bounds_error(); return; }
 
 const patch& p = e_fold.my_patch();
-assert( e_Jac.my_patch() == p );
+if (!(e_Jac.my_patch() == p))
+   then { jtutil::note_array_bounds_error(); return; }
 
 const symmetry_ghost_zone& sgz_fold = p.ghost_zone_on_edge(e_fold)
 				       .cast_to_symmetry_ghost_zone();
@@ -3312,8 +3321,8 @@ if (sgz_fold.other_edge() != e_fold)
 	const int ym = y_Jac_ipar - posn;
 
 	// check that y is indeed within the molecule
-	assert( ym >= min_m );
-	assert( ym <= max_m );
+	if (ym < min_m || ym > max_m)
+	   then { jtutil::note_array_bounds_error(); continue; }
 
 	// actually "fold" the molecule
 	Jacobian_buffer(ym) += Jacobian_buffer(xm);

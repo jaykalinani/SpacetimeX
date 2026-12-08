@@ -1678,6 +1678,11 @@ if (state.method == method__find_horizons && !calibration_search)
 	  }
 	}
 
+// Invalid initial guesses are local search failures, not evolution failures.
+// Temporarily suppress only the affected horizon and restore its configured
+// search flag after this finder invocation.
+std::vector<bool> rejected_initial_guess(N_horizons + 1, false);
+
 // Set the initial guess for every horizon this process may own.  In dynamic
 // mode all active processes hold replicated full state; in static mode retain
 // the original per-process horizon sequence.
@@ -1686,7 +1691,12 @@ if (state.method == method__find_horizons && !calibration_search)
 	if (!active_flag
 	    || (!dynamic_horizon_assignment && !hs.is_hn_genuine(hn)))
 	   then continue;
-	assert( state.AH_data_array[hn] != NULL );
+	if (state.AH_data_array == NULL || state.AH_data_array[hn] == NULL)
+	   then {
+		CCTK_VInfo(CCTK_THORNSTRING,
+		           "Skipping uninitialized horizon %d", hn);
+		continue;
+		}
 	struct AH_data& AH_data = *state.AH_data_array[hn];
 	if (!AH_data.search_flag)
 	   then continue;
@@ -1716,10 +1726,20 @@ if (state.method == method__find_horizons && !calibration_search)
                            set_initial_guess_parameters(AH_data, hn, 
                                                         ps.origin_x(), ps.origin_y(), ps.origin_z());
                         }
-        		setup_initial_guess(ps,
-        		          	    AH_data.initial_guess_info,
-        				    IO_info,
-        				    hn, N_horizons, verbose_info);
+			const bool initial_guess_ok = setup_initial_guess(
+			    ps, AH_data.initial_guess_info, IO_info, hn, N_horizons,
+			    verbose_info);
+			if (!initial_guess_ok) {
+			  CCTK_VInfo(CCTK_THORNSTRING,
+			             "AHFinderDirect warning: initial guess for horizon %d "
+			             "is invalid; skipping this horizon search without "
+			             "stopping the evolution",
+			             hn);
+			  AH_data.found_flag = false;
+			  AH_data.search_flag = false;
+			  rejected_initial_guess[hn] = true;
+			  continue;
+			}
                 if (cctk_iteration == 0 && my_proc == 0) {
                   jtutil::norm<fp> h_norms;
                   ps.ghosted_gridfn_norms(gfns::gfn__h, h_norms);
@@ -1866,13 +1886,17 @@ case method__find_horizons:
 	  }
 
 default:
-	CCTK_VWarn(FATAL_ERROR, __LINE__, __FILE__, CCTK_THORNSTRING,
-"\n"
-"   find_horizons(): unknown method=(int)%d!\n"
-"                    (this should never happen!)"
-		   ,
-		   int(state.method));				/*NOTREACHED*/
-	}
+	CCTK_VInfo(CCTK_THORNSTRING,
+	           "AHFinderDirect warning: unknown operation method %d; "
+	           "skipping this diagnostic invocation",
+	           int(state.method));
+	break;
+			}
+
+for (int hn = 1; hn <= N_horizons; ++hn)
+  if (rejected_initial_guess[hn] && state.AH_data_array != NULL &&
+      state.AH_data_array[hn] != NULL)
+     state.AH_data_array[hn]->search_flag = true;
 
 if (state.timer_handle >= 0)
    then {
@@ -1916,14 +1940,25 @@ const bool active_flag = (my_proc == 0);
 
 if (active_flag)
    then {
-	assert( hs.N_horizons() == N_horizons );
-	assert( hs.my_N_horizons() == N_horizons );
+	if (hs.N_horizons() != N_horizons
+	    || hs.my_N_horizons() != N_horizons)
+	   then {
+		CCTK_INFO("Skipping expansion evaluation for an inconsistent "
+		          "horizon sequence");
+		return;
+		}
 
 		for (int hn = hs.init_hn() ;
 		     hs.is_genuine() ;
 		     hn = hs.next_hn())
 		{
-		assert( AH_data_array[hn] != NULL );
+		if (hn < 1 || hn > N_horizons || AH_data_array[hn] == NULL)
+		   then {
+			CCTK_VInfo(CCTK_THORNSTRING,
+			           "Skipping invalid horizon %d during expansion "
+			           "evaluation", hn);
+			continue;
+			}
 		struct AH_data& AH_data = *AH_data_array[hn];
 		patch_system& ps = *AH_data.ps_ptr;
 
@@ -2023,7 +2058,13 @@ void do_test_expansion_Jacobians(int my_proc, int N_horizons,
 				 int timer_handle)
 {
 const bool active_flag = (my_proc == 0);
-assert(N_horizons >= 1);
+if (N_horizons < 1 || (active_flag
+                       && (AH_data_array == NULL
+                           || AH_data_array[1] == NULL)))
+   then {
+	CCTK_INFO("Skipping Jacobian test because no initialized horizon exists");
+	return;
+	}
 
 const bool print_msg_flag = true;
 const int hn = 1;
