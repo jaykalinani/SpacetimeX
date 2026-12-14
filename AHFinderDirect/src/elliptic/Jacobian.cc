@@ -58,7 +58,7 @@ if	(STRING_EQUAL(Jacobian_store_solve_method_string,
 		      "dense matrix/LAPACK"))
    then {
   #ifdef HAVE_DENSE_JACOBIAN__LAPACK
-	return static_cast<Jacobian_store_solve_method>(0);
+	return Jacobian__dense_matrix__LAPACK;
   #endif
 	}
 
@@ -78,11 +78,13 @@ else if (STRING_EQUAL(Jacobian_store_solve_method_string,
   #endif
 	}
 
-else	error_exit(ERROR_EXIT,
+else {
+  error_exit(ERROR_EXIT,
 "decode_Jacobian_store_solve_method():\n"
 "        unknown Jacobian_store_solve_method_string=\"%s\"!\n",
 	   Jacobian_store_solve_method_string);
-	return static_cast<Jacobian_store_solve_method>(0);
+  return static_cast<Jacobian_store_solve_method>(0);
+}
 
 // fall through to here ==> we recognize the matrix store_solve_method,
 //                          but it's not configured

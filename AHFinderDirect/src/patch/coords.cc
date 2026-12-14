@@ -677,12 +677,14 @@ else if (S == (coords_set_nu|coords_set_phi))
    then return "{nu,phi}";
 else if (S == (coords_set_mu|coords_set_nu|coords_set_phi))
    then return "{mu,nu,phi}";
-else	error_exit(PANIC_EXIT,
+else {
+  error_exit(PANIC_EXIT,
 "***** local_coords::mu_nu_phi::name_of_coords_set:\n"
 "        S=0x%x isn't a valid  coords_set  bit vector!\n"
 ,
-			   int(S));					/*NOTREACHED*/
-return "invalid";
+			   int(S));
+  return "invalid";
+}
 }
 
 //******************************************************************************

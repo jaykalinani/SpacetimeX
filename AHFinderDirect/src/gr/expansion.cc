@@ -726,6 +726,7 @@ static bool par_table_setup = false;
 //    this flag is the value of  psi_flag  for the parameter table entries
 // otherwise this flag is ignored
 static bool par_table_psi_flag = false;
+int setup_failed = 0;
 
 if (par_table_setup && (psi_flag == par_table_psi_flag))
    then {
@@ -745,41 +746,50 @@ if (par_table_setup && (psi_flag == par_table_psi_flag))
 				  0,
 				  "suppress_warnings");
 	if (status < 0)
-	   then error_exit(ERROR_EXIT,
+	   then {
+	     error_exit(ERROR_EXIT,
 "***** interpolate_geometry():\n"
 "        unable to set \"suppress_warnings\" key in interpolator parameter table!\n"
 "        Util_TableSetInt() status=%d\n"
 			   ,
-			   status);				/*NOTREACHED*/
-	return expansion_failure__invalid_configuration;
+			   status);
+	     setup_failed = 1;
+	   }
 
 	status = Util_TableSetIntArray(gi.param_table_handle,
 				       N_output_arrays_use, operand_indices,
 				       "operand_indices");
 	if (status < 0)
-	   then error_exit(ERROR_EXIT,
+	   then {
+	     error_exit(ERROR_EXIT,
 "***** interpolate_geometry():\n"
 "        unable to set operand_indices in interpolator parameter table!\n"
 "        Util_TableSetIntArray() status=%d\n"
 			   ,
-			   status);				/*NOTREACHED*/
-	return expansion_failure__invalid_configuration;
+			   status);
+	     setup_failed = 1;
+	   }
 
 	status = Util_TableSetIntArray(gi.param_table_handle,
 				       N_output_arrays_use, operation_codes,
 				       "operation_codes");
 	if (status < 0)
-	   then error_exit(ERROR_EXIT,
+	   then {
+	     error_exit(ERROR_EXIT,
 "***** interpolate_geometry():\n"
 "        unable to set operation_codes in interpolator parameter table!\n"
 "        Util_TableSetIntArray() status=%d\n"
 			   ,
-			   status);				/*NOTREACHED*/
-	return expansion_failure__invalid_configuration;
+			   status);
+	     setup_failed = 1;
+	   }
 
-	par_table_setup = true;
+	par_table_setup = !setup_failed;
 	par_table_psi_flag = psi_flag;
 	}
+// All participants must either enter DriverInterpolate or skip it together.
+MPI_Allreduce(MPI_IN_PLACE, &setup_failed, 1, MPI_INT, MPI_MAX, MPI_COMM_WORLD);
+if (setup_failed) return expansion_failure__invalid_configuration;
 
 #if 0
 { // Interp Table Debugging
@@ -929,13 +939,15 @@ else if (table_status == UTIL_ERROR_TABLE_NO_SUCH_KEY)
 	// ==> stick with the status have
 	// ==> no-op here
 	}
-else	error_exit(ERROR_EXIT,
+else {
+  error_exit(ERROR_EXIT,
 "***** interpolate_geometry():\n"
 "        error return %d trying to get local interpolator status\n"
 "        from parameter table!  (CCTK_InterpGridArrays() status=%d)\n"
 		   ,
 		   table_status, status);
-	return expansion_failure__invalid_configuration;
+  return expansion_failure__invalid_configuration;
+}
 
 
 //
@@ -964,16 +976,20 @@ if (status == CCTK_ERROR_INTERP_POINT_OUTSIDE)
 	}
 
 else if (status == CCTK_ERROR_INTERP_GHOST_SIZE_TOO_SMALL)
-   then error_exit(ERROR_EXIT,
+   then {
+     error_exit(ERROR_EXIT,
 "***** interpolate_geometry(): driver::ghost_size is too small\n"
 "                              for this geometry interpolator!\n");
-								/*NOTREACHED*/
+     return expansion_failure__invalid_configuration;
+   }
 
 else if (status < 0)
-   then error_exit(ERROR_EXIT,
+   then {
+     error_exit(ERROR_EXIT,
 "***** interpolate_geometry(): error return %d from interpolator!\n",
 	   status);
-	return expansion_failure__invalid_configuration;
+     return expansion_failure__invalid_configuration;
+   }
 
 //
 // ***** check the interpolated excision mask *****

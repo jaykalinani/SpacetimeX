@@ -259,12 +259,12 @@ extern "C"
       
     }
     
-    ps.radii_in_local_xyz_directions (gfns::gfn__h,
+    if (!ps.radii_in_local_xyz_directions (gfns::gfn__h,
                                       N_points,
-                                      & local_xs.front(),
-                                      & local_ys.front(),
-                                      & local_zs.front(),
-                                      radius);
+                                      local_xs.data(),
+                                      local_ys.data(),
+                                      local_zs.data(),
+                                      radius)) return -1;
     
   } else {
     // if not found

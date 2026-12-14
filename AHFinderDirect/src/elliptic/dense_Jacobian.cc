@@ -252,14 +252,16 @@ integer info;
 #endif
 
 if (info < 0)
-   then error_exit(ERROR_EXIT,
+   then {
+     error_exit(ERROR_EXIT,
 "\n"
 "***** dense_Jacobian__LAPACK::solve_linear_system(rhs_gfn=%d, x_gfn=%d):\n"
 "        error return (bad argument) info=%d from [sd]gesv() LAPACK routine!"
 		   ,
 		   rhs_gfn, x_gfn,
 		   int(info));
-	return 0.0;
+     return 0.0;
+   }
 
 if (info > 0)
    then return 0.0;					// *** ERROR RETURN ***

@@ -30,11 +30,12 @@ subroutine qlm_paramcheck (CCTK_ARGUMENTS)
      if ((surface_index(hn) < 0 .or. surface_index(hn) >= nsurfaces) .and. &
          CCTK_EQUALS(surface_name(hn), "")) then
         write (msg, '("Illegal surface index specified for surface ",i4," (index is ",i4,", must be less than ",i4,")")') hn-1, surface_index(hn), nsurfaces
-        call CCTK_PARAMWARN (msg)
+        call CCTK_INFO (msg)
         goto 9999
      end if
      
      sn = sf_IdFromName(surface_index(hn), surface_name(hn)) + 1
+     if (sn < 1 .or. sn > nsurfaces) goto 9999
      
      ! Import surface description
      qlm_nghoststheta(hn) = nghoststheta(sn)

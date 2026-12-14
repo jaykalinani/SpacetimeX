@@ -264,12 +264,14 @@ else if (    STRING_EQUAL(method_string, "Simpson (variant)")
    then return integration_method__Simpson_variant;
 else if (    STRING_EQUAL(method_string, "automatic choice")    )
    then return integration_method__automatic_choice;
-else	error_exit(ERROR_EXIT,
+else {
+  error_exit(ERROR_EXIT,
 "***** patch::decode_integration_method():\n"
 "        unknown method_string=\"%s\"!\n"
 ,
-			   method_string);				/*NOTREACHED*/
-	return integration_method__automatic_choice;
+			   method_string);
+  return integration_method__automatic_choice;
+}
 }
 
 //******************************************************************************
@@ -448,12 +450,14 @@ else if ((plane[0] == 'y') && (plane[1] == 'z'))
 					g_yy_gfn, g_yz_gfn,
 						  g_zz_gfn,
 			      method);
-else	error_exit(ERROR_EXIT,
+else {
+  error_exit(ERROR_EXIT,
 "***** z_patch::plane_arc_length(): %s patch, plane=\"%s\", but\n"
 "                                   this patch doesn't contain that plane!\n"
 ,
-			   name(), plane);				/*NOTREACHED*/
-	return 0.0;
+			   name(), plane);
+  return 0.0;
+}
 }
 
 //******************************************************************************
@@ -490,12 +494,14 @@ else if ((plane[0] == 'x') && (plane[1] == 'z'))
 					g_yy_gfn, g_yz_gfn,
 						  g_zz_gfn,
 			      method);
-else	error_exit(ERROR_EXIT,
+else {
+  error_exit(ERROR_EXIT,
 "***** x_patch::plane_arc_length(): %s patch, plane=\"%s\", but\n"
 "                                   this patch doesn't contain that plane!\n"
 ,
-			   name(), plane);				/*NOTREACHED*/
-	return 0.0;
+			   name(), plane);
+  return 0.0;
+}
 }
 
 //******************************************************************************
@@ -532,12 +538,14 @@ else if ((plane[0] == 'y') && (plane[1] == 'z'))
 					g_yy_gfn, g_yz_gfn,
 						  g_zz_gfn,
 			      method);
-else	error_exit(ERROR_EXIT,
+else {
+  error_exit(ERROR_EXIT,
 "***** y_patch::plane_arc_length(): %s patch, plane=\"%s\", but\n"
 "                                   this patch doesn't contain that plane!\n"
 ,
-			   name(), plane);				/*NOTREACHED*/
-	return 0.0;
+			   name(), plane);
+  return 0.0;
+}
 }
 
 //******************************************************************************

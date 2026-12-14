@@ -1341,10 +1341,12 @@ else if (STRING_EQUAL(name_in, "+xyz octant (mirrored)"))
    then return patch_system__plus_xyz_octant_mirrored;
 else if (STRING_EQUAL(name_in, "+xyz octant (rotating)"))
    then return patch_system__plus_xyz_octant_rotating;
-else	error_exit(PANIC_EXIT,
+else {
+  error_exit(PANIC_EXIT,
 "***** patch_system::type_of_name(): unknown name=\"%s\"!",
 		   name_in);
-	return patch_system__full_sphere;
+  return patch_system__full_sphere;
+}
 }
 
 //******************************************************************************
@@ -2011,14 +2013,16 @@ else if ((abs_x >= abs_y) && (abs_x >= abs_z))
    then return &plus_or_minus_xyz_patch(x > 0.0, 'x');	// +/- x patch
 else if ((abs_y >= abs_x) && (abs_y >= abs_z))
    then return &plus_or_minus_xyz_patch(y > 0.0, 'y');	// +/- y patch
-else	error_exit(ERROR_EXIT,
+else {
+  error_exit(ERROR_EXIT,
 "***** patch_system::patch_containing_local_xyz():\n"
 "        unknown (wierd!) ordering of |x|, |y|, and |z|!\n"
 "        (this should never happen!)\n"
 "        [local] (x,y,z)=(%g,%g,%g)\n"
 ,
 		   double(x), double(y), double(z));
-	return NULL;
+  return NULL;
+}
 }
 
 //******************************************************************************
@@ -2076,13 +2080,16 @@ default:
 
 const patch* p_ptr = patch_containing_local_xyz(x, y, z);
 if (p_ptr == NULL)
-   then error_exit(ERROR_EXIT,
+   then {
+     error_exit(ERROR_EXIT,
 "***** patch_system::radius_in_local_xyz_direction():\n"
 "                    can't find containing patch!\n"
 "                    (this should never happen!)\n"
 "                    [local] (x,y,z)=(%g,%g,%g)\n"
 		   ,
-		   double(x), double(y), double(z));		/*NOTREACHED*/
+		   double(x), double(y), double(z));
+     return -1.0;
+   }
 
 const patch& p = *p_ptr;
 const fp   rho = p.  rho_of_xyz(x,y,z);
@@ -2128,7 +2135,7 @@ const void* const input_arrays[N_input_arrays]
 const int N_output_arrays = 1;
 const CCTK_INT output_array_type_codes[N_output_arrays]
 	= { CCTK_VARIABLE_REAL };
-fp xyz_radius;
+fp xyz_radius = -1.0;
 void* const output_arrays[N_output_arrays]
 	= { static_cast<void*>(&xyz_radius) };
 
@@ -2158,7 +2165,7 @@ if (status < 0)
 			     double(p.drho_of_rho(rho)),
 			     double(p.dsigma_of_sigma(sigma)));	/*NOTREACHED*/
 
-return xyz_radius;
+return status < 0 ? -1.0 : xyz_radius;
 }
 
 struct perpatch {
@@ -2181,7 +2188,7 @@ struct perpatch {
   }
 };
 
-void patch_system::radii_in_local_xyz_directions(int const ghosted_radius_gfn,
+bool patch_system::radii_in_local_xyz_directions(int const ghosted_radius_gfn,
                                                  int const npoints,
                                                  fp const * const xp,
                                                  fp const * const yp,
@@ -2239,13 +2246,16 @@ void patch_system::radii_in_local_xyz_directions(int const ghosted_radius_gfn,
       
       const patch* p_ptr = patch_containing_local_xyz(x, y, z);
       if (p_ptr == NULL)
-        then error_exit(ERROR_EXIT,
+        then {
+          error_exit(ERROR_EXIT,
 "***** patch_system::radius_in_local_xyz_direction():\n"
 "                    can't find containing patch!\n"
 "                    (this should never happen!)\n"
 "                    [local] (x,y,z)=(%g,%g,%g)\n"
 		   ,
-		   double(x), double(y), double(z));		/*NOTREACHED*/
+		   double(x), double(y), double(z));
+          return false;
+        }
       
       const patch& p = *p_ptr;
       const fp   rho = p.  rho_of_xyz(x,y,z);
@@ -2258,6 +2268,7 @@ void patch_system::radii_in_local_xyz_directions(int const ghosted_radius_gfn,
   for (int pn=0; pn<N_patches(); ++pn) {
     const patch& p = ith_patch(pn);
     perpatch& localpatchpoints = patchpoints.at(pn);
+    if (localpatchpoints.radii.empty()) continue;
     
     // Set up the surface interpolator to interpolate the surface
     // radius gridfn to the (rho,sigma) coordinates:
@@ -2312,17 +2323,21 @@ void patch_system::radii_in_local_xyz_directions(int const ghosted_radius_gfn,
        N_output_arrays,
        output_array_type_codes, output_arrays);
     if (status < 0)
-      then error_exit(ERROR_EXIT,
+      then {
+        error_exit(ERROR_EXIT,
 "***** patch_system::radii_in_local_xyz_directions():\n"
 "                    error return (status=%d) from surface interpolator!\n"
 		   ,
-                      status);	/*NOTREACHED*/
+                      status);
+        return false;
+      }
     
     for (size_t nn=0; nn<localpatchpoints.radii.size(); ++nn) {
       radii[localpatchpoints.n.at(nn)] = localpatchpoints.radii.at(nn);
     }
     
   } // for p
+  return true;
 }
 
 //******************************************************************************
@@ -3220,7 +3235,8 @@ else if (xgz.is_interpatch())
 	return ye;
 	}
 
-else	error_exit(PANIC_EXIT,
+else {
+  error_exit(PANIC_EXIT,
 "***** patch_system::synchronize_Jacobian():\n"
 "        don't know what to do with ghost zone (this should never happen)!\n"
 "        xgz.my_patch()=\"%s\"    xe=xgz.my_edge()=\"%s\"\n"
@@ -3238,7 +3254,8 @@ else	error_exit(PANIC_EXIT,
 		   xe.ipar_is_in_max_ipar_corner(x_ipar),
 		   xe.ipar_is_in_corner(x_ipar),
 		   xe.ipar_is_in_noncorner(x_ipar));
-	return xe;
+  return xe;
+}
 }
 
 //******************************************************************************
