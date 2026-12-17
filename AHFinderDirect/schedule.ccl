@@ -51,8 +51,9 @@ schedule AHFinderDirect_restore_recovered_surfaces at CCTK_POST_RECOVER_VARIABLE
 
 if (resolve_horizons_on_recovery != 0)
   {
+  # ODESolvers_PostStep reconstructs the ADM geometry from the recovered state.
   schedule AHFinderDirect_resolve_horizons_on_recovery at CCTK_POST_RECOVER_VARIABLES \
-     after AHFinderDirect_recover \
+     after (AHFinderDirect_recover, ODESolvers_PostStep, PunctureTracker_SetupGroup) \
      before AHFinderDirect_restore_recovered_surfaces
      {
      lang: C

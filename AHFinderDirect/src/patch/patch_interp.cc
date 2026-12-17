@@ -93,14 +93,16 @@ int status;
 // did interpolator-parameter-table cloning work ok?
 status = interp_par_table_handle_;
 if (status < 0)
-   then error_exit(ERROR_EXIT,
+   then {
+     error_exit(ERROR_EXIT,
 "***** patch_interp::patch_interp():\n"
 "        can't clone interpolator parmameter table (handle=%d)!\n"
 "        error status=%d\n"
 ,
 		   interp_par_table_handle_in,
 			   status);
-	return;
+     return;
+   }
 
 //
 // set up the gridfn array stride in the parameter table
@@ -115,13 +117,15 @@ status = Util_TableSetIntArray(interp_par_table_handle_,
 			       N_dims, &stride,
 			       "input_array_strides");
 if (status < 0)
-   then error_exit(ERROR_EXIT,
+   then {
+     error_exit(ERROR_EXIT,
 "***** patch_interp::patch_interp():\n"
 "        can't set gridfn stride in interpolator parmameter table!\n"
 "        error status=%d\n"
 ,
 		   status);
-	return;
+     return;
+   }
 
 //
 // set up the gridfn type codes for the interpolator
@@ -230,14 +234,16 @@ const CCTK_INT *gridfn_type_codes_ptr
 					    interp_buffer);
 
 	if (status < 0)
-	   then error_exit(ERROR_EXIT,
+	   then {
+	     error_exit(ERROR_EXIT,
 "***** patch_interp::interpolate():\n"
 "        error return %d from interpolator at iperp=%d of [%d,%d]!\n"
 "        my_patch()=\"%s\" my_edge()=\"%s\"\n"
 ,
 			   status, iperp, min_iperp(), max_iperp(),
 			   my_patch().name(), my_edge().name());
-		return;
+	     return;
+	   }
 	}
 }
 
@@ -287,21 +293,24 @@ status3 = Util_TableGetInt(interp_par_table_handle_,
 			   &Jacobian_is_fn_of_input_array_values,
 			   "Jacobian_is_fn_of_input_array_values");
 if ((status1 < 0) || (status2 < 0) || (status3 < 0))
-   then error_exit(ERROR_EXIT,
+   then {
+     error_exit(ERROR_EXIT,
 "***** patch_interp::verify_Jacobian_sparsity_pattern_ok():\n"
 "        can't get Jacobian sparsity info\n"
 "        from interpolator parmameter table!\n"
 "        error status1=%d status2=%d status3=%d\n"
 ,
 			   status1, status2, status3);
-	return;
+     return;
+   }
 
 //
 // verify that we grok the Jacobian sparsity pattern
 //
 if ( MSS_is_fn_of_interp_coords || MSS_is_fn_of_input_array_values
      || Jacobian_is_fn_of_input_array_values )
-   then error_exit(ERROR_EXIT,
+   then {
+     error_exit(ERROR_EXIT,
 "***** patch_interp::verify_Jacobian_sparsity_pattern_ok():\n"
 "        implementation restriction: we only grok Jacobians with\n"
 "        fixed-sized hypercube-shaped molecules, independent of\n"
@@ -313,7 +322,8 @@ if ( MSS_is_fn_of_interp_coords || MSS_is_fn_of_input_array_values
 		   int(MSS_is_fn_of_interp_coords),
 		   int(MSS_is_fn_of_input_array_values),
 		   int(Jacobian_is_fn_of_input_array_values));
-	return;
+     return;
+   }
 }
 
 //******************************************************************************
@@ -339,14 +349,16 @@ status1 = Util_TableSetInt(interp_par_table_handle_,
 status2 = Util_TableSetInt(interp_par_table_handle_,
 			   0, "molecule_max_m");
 if ((status1 < 0) || (status2 < 0))
-   then error_exit(ERROR_EXIT,
+   then {
+     error_exit(ERROR_EXIT,
 "***** patch_interp::molecule_minmax_ipar_m():\n"
 "        can't set molecule min/max m queries\n"
 "        in interpolator parmameter table!\n"
 "        error status1=%d status2=%d\n"
 ,
 			   status1, status2);
-	return;
+     return;
+   }
 
 //
 // query the interpolator
@@ -365,14 +377,16 @@ status2 = Util_TableGetIntArray(interp_par_table_handle_,
 				N_dims, &molecule_max_m,
 				"molecule_max_m");
 if ((status1 < 0) || (status2 < 0))
-   then error_exit(ERROR_EXIT,
+   then {
+     error_exit(ERROR_EXIT,
 "***** patch_interp::molecule_maxmax_ipar_m():\n"
 "        can't get molecule min/max m query results\n"
 "        from interpolator parmameter table!\n"
 "        error status1=%d status2=%d\n"
 ,
 		   status1, status2);
-	return;
+     return;
+   }
 min_ipar_m = molecule_min_m;
 max_ipar_m = molecule_max_m;
 
@@ -385,14 +399,16 @@ status1 = Util_TableDeleteKey(interp_par_table_handle_,
 status2 = Util_TableDeleteKey(interp_par_table_handle_,
 			      "molecule_max_m");
 if ((status1 < 0) || (status2 < 0))
-   then error_exit(ERROR_EXIT,
+   then {
+     error_exit(ERROR_EXIT,
 "***** patch_interp::verify_Jacobian_sparsity_pattern_ok():\n"
 "        can't delete molecule min/max m queries\n"
 "        from interpolator parmameter table!\n"
 "        error status1=%d status2=%d\n"
 ,
 		   status1, status2);
-	return;
+     return;
+   }
 }
 
 //******************************************************************************
@@ -423,7 +439,8 @@ int status;
 					   N_dims, molecule_posn_ptrs,
 					   "molecule_positions");
 	if (status < 0)
-	   then error_exit(ERROR_EXIT,
+	   then {
+	     error_exit(ERROR_EXIT,
 "***** patch_interp::molecule_posn():\n"
 "        can't set molecule position query\n"
 "        in interpolator parmameter table at iperp=%d of [%d,%d]!\n"
@@ -431,7 +448,8 @@ int status;
 ,
 			   iperp, min_iperp(), max_iperp(),
 			   status);
-		return;
+	     return;
+	   }
 
 	// query the interpolator to get the molecule positions
 	// for all parindex at this iperp; the interpolator will
@@ -461,14 +479,16 @@ if (jtutil::how_many_in_range(min_iperp(), max_iperp()) > 0)
 	status = Util_TableDeleteKey(interp_par_table_handle_,
 				     "molecule_positions");
 	if (status < 0)
-	   then error_exit(ERROR_EXIT,
+	   then {
+	     error_exit(ERROR_EXIT,
 "***** patch_interp::molecule_posn():\n"
 "        can't delete molecule position query"
 "        from interpolator parmameter table!\n"
 "        error status=%d\n"
 ,
 			   status);
-		return;
+	     return;
+	   }
 	}
 }
 
@@ -521,13 +541,15 @@ status2 = Util_TableSetIntArray(interp_par_table_handle_,
 				N_dims, Jacobian_m_strides,
 				"Jacobian_m_strides");
 if ((status1 < 0) || (status2 < 0))
-   then error_exit(ERROR_EXIT,
+   then {
+     error_exit(ERROR_EXIT,
 "***** patch_interp::Jacobian():\n"
 "        can't set Jacobian stride info in interpolator parmameter table!\n"
 "        error status1=%d status2=%d\n"
 ,
 		   status1, status2);
-	return;
+     return;
+   }
 
 
 //
@@ -548,14 +570,15 @@ if ((status1 < 0) || (status2 < 0))
 					   N_gridfns, Jacobian_ptrs,
 					   "Jacobian_pointer");
 	if (status < 0)
-	   then error_exit(ERROR_EXIT,
+	   then {
+	     error_exit(ERROR_EXIT,
 "***** patch_interp::Jacobian():\n"
 "        can't set Jacobian pointer in interpolator parmameter table!\n"
 "        error status=%d at iperp=%d of [%d,%d]!\n"
 ,
 			   status, iperp, min_iperp(), max_iperp());
-										/* failure is propagated by the sticky status */
-			return;
+	     return;
+	   }
 
 	//
 	// query the interpolator to get the Jacobian for this iperp
@@ -576,14 +599,16 @@ status1 = Util_TableDeleteKey(interp_par_table_handle_,
 status2 = Util_TableDeleteKey(interp_par_table_handle_,
 			      "Jacobian_m_strides");
 if ((status < 0) || (status1 < 0) || (status2 < 0))
-   then error_exit(ERROR_EXIT,
+   then {
+     error_exit(ERROR_EXIT,
 "***** patch_interp::interpolate():\n"
 "        can't delete Jacobian query entries\n"
 "        from interpolator parmameter table!\n"
 "        error status=%d status1=%d status2=%d\n"
 ,
 		   status, status1, status2);
-	return;
+     return;
+   }
 }
 
 //******************************************************************************
@@ -658,14 +683,16 @@ status = CCTK_InterpLocalUniform(N_dims,
 				    output_array_type_codes,
 				    output_arrays);
 if (status < 0)
-   then error_exit(ERROR_EXIT,
+   then {
+     error_exit(ERROR_EXIT,
 "***** patch_interp::query_interpolator():\n"
 "        on behalf of patch_interp::%s()\n"
 "        error return %d from interpolator query at iperp=%d of [%d,%d]!\n"
 ,
 		   function_name,
 		   status, iperp, min_iperp(), max_iperp());
-	return status;
+     return status;
+   }
 
 return status;
 }

@@ -140,11 +140,13 @@ case Jacobian__numerical_perturbation:
 		   then return status;			// *** ERROR RETURN ***
 		break;
 		}
-	   else error_exit(ERROR_EXIT,
+	   else {
+	     error_exit(ERROR_EXIT,
 "***** expansion_Jacobian():\n"
 "        dummy computation isn't supported for\n"
 "        Jacobian_compute_method = \"numerical perturbation\"!\n");
-		return expansion_failure__invalid_configuration;
+	     return expansion_failure__invalid_configuration;
+	   }
 
 case Jacobian__symbolic_diff:
 	error_exit(ERROR_EXIT,

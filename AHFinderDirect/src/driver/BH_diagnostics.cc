@@ -699,7 +699,7 @@ void BH_diagnostics::store(CCTK_ARGUMENTS,
   // an exact description of the recovered slice and must be republished for
   // consumers such as QuasiLocalMeasures.
   const bool have_current_data = AH_data.search_flag && AH_data.found_flag;
-  const bool have_recovered_data = allow_recovered_data && AH_data.has_been_found;
+  const bool have_recovered_data = allow_recovered_data && AH_data.found_flag;
   if (!have_current_data && !have_recovered_data) {
     sf_valid[surface_number] = AH_data.search_flag ? -1 : 0;
     return;
@@ -769,6 +769,10 @@ void BH_diagnostics::store(CCTK_ARGUMENTS,
   n = 0;
   for (int j=0; j<sf_nphi[surface_number]; ++j) {
     for (int i=0; i<sf_ntheta[surface_number]; ++i) {
+      if (!isfinite(rr[n]) || rr[n] <= 0.0) {
+        sf_valid[surface_number] = -1;
+        return;
+      }
       sf_radius[i + maxntheta * (j + maxnphi * surface_number)] = rr[n];
       ++n;
     }

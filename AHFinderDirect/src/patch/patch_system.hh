@@ -315,7 +315,7 @@ public:
 					 fp x, fp y, fp z)
 		const;
 
-	void radii_in_local_xyz_directions(int ghosted_radius_gfn,
+	bool radii_in_local_xyz_directions(int ghosted_radius_gfn,
                                            int npoints,
                                            fp const * xp,
                                            fp const * yp,
